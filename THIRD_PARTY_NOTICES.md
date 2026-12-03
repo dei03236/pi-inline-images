@@ -1,11 +1,18 @@
 # Third-party notices
 
-The Windows Sixel terminal framing in src/sixel.ts follows the approach inspected in pi-imgcat 0.3.6-1. The converter wrapper is implemented locally. The installed pi-imgcat source attributes its Sixel helpers to pi-image-tools 1.4.0 (MIT); that upstream notice remains to be verified before publication. This repository is private and not ready for publication.
+The Windows Sixel terminal framing in `src/sixel.ts` follows pi-imgcat's helpers, which explicitly credit pi-image-tools 1.4.0. The converter wrapper is implemented locally. Both upstream projects use the MIT license; their copyright notices and shared permission text are preserved below.
 
-## pi-imgcat
+Sources checked:
+- [pi-image-tools Sixel helpers](https://github.com/MasuRii/pi-image-tools/blob/b8977bbb4f416fd63db7c7c602db6dfe7b17f62c/src/sixel-protocol.ts) and [MIT license](https://github.com/MasuRii/pi-image-tools/blob/b8977bbb4f416fd63db7c7c602db6dfe7b17f62c/LICENSE).
+- [pi-imgcat source and adaptation credit](https://github.com/GelArria/pi-imgcat/blob/main/index.ts) and [MIT license](https://github.com/GelArria/pi-imgcat/blob/main/LICENSE).
+
+These notices cover the upstream Sixel framing attribution; they do not imply that either upstream project endorses this extension.
+
+## pi-image-tools and pi-imgcat
 
 MIT License
 
+Copyright (c) 2026 MasuRii
 Copyright (c) 2026 GelArria
 
 Permission is hereby granted, free of charge, to any person obtaining a copy

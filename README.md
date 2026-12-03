@@ -72,4 +72,4 @@ npm test
 
 On Windows, the test suite includes a real PowerShell/Sixel conversion test requiring the module above. That test is skipped on other operating systems; a skip is not a platform pass. Synthetic subprocess tests cover output bounds, timeout and cancellation separately.
 
-No project publication license has been selected. Do not publish until licensing and the remaining upstream notice in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) are resolved.
+Licensed under the [MIT License](LICENSE). Upstream Sixel attributions and MIT notices are preserved in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

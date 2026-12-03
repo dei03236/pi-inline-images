@@ -48,7 +48,7 @@ $result=ConvertTo-Sixel -Path $env:PI_INLINE_IMAGE_INPUT -Protocol Sixel -Force
   return validateSixel(output);
  }finally{await rm(directory,{recursive:true,force:true});}
 }
-// Terminal framing follows the inspected pi-imgcat approach; see notices.
+// Sixel framing derived via pi-imgcat from pi-image-tools (MIT); see THIRD_PARTY_NOTICES.md.
 export function sixelComponent(sequence:string,rows:number){
  const height=Math.max(1,Math.min(40,Math.ceil(rows)));
  return {invalidate(){},render(){const lines=Array<string>(height).fill("");lines[height-1]="\x1b_Gm=0;\x1b\\"+(height>1?"\x1b["+(height-1)+"A":"")+sequence;return lines;}};
