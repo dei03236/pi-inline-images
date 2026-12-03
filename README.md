@@ -1,75 +1,151 @@
 # pi-inline-images
 
-Experimental Pi extension for showing local PNG/JPEG images inline, with project-local copies for restoration.
+**See local images inside your Pi conversation—and keep them there when you reopen it.**
 
-**Not release-qualified.** Automated tests and Windows loader/converter checks pass. The user verified image display, scrolling, narrowing/widening the terminal, and restoration after quitting and restarting in their Windows test. Pi hides its Show images setting in this Windows configuration, so visibility toggling was not tested. Fullscreen and macOS remain unverified. See [verification](docs/verification.md) for evidence and limitations.
+A small [Pi](https://pi.dev) extension that displays PNG and JPEG files inline, saves a copy in the conversation's project folder, and restores the preview from the saved reference. No separate image viewer required.
+
+> **Experimental · Windows-tested.** Display, scrolling, terminal resizing and restoration after restarting Pi have been verified by the author in Windows Terminal. macOS/iTerm2 is implemented but untested. Use Pi's **regular terminal mode**; fullscreen remains unverified.
+
+## What it does
+
+- Adds a `show_image` tool for local PNG and JPEG files, with optional captions.
+- Displays previews inline with the surrounding conversation.
+- Saves unchanged copies under the starting folder's `__images__/` directory.
+- Restores saved previews without asking the model to regenerate the image.
+- Leaves original source files untouched.
+- Creates no image directory until an accepted image needs saving.
+- Best-effort ignores saved images in Git without replacing existing `.gitignore` contents.
+- Reuses Pi's image APIs—no additional production npm dependency or image decoder.
+
+This extension **displays images; it does not generate them**. An image-generation tool can create a local file, then `show_image` can display it.
 
 ## Requirements
 
-- Pi 1.7.0 is the tested host version; other versions are not qualified.
-- Windows Terminal plus the already-installed PowerShell Sixel module, or iTerm2 on macOS (untested).
-- No additional production npm package or image decoder is bundled. Pi provides its public image helper and TUI APIs.
-- TypeScript, Vitest and Node types are development-only.
+| Platform | Requirements | Status |
+| --- | --- | --- |
+| Windows | Windows Terminal, Windows PowerShell, and the PowerShell **Sixel** module | Core workflow verified |
+| macOS | iTerm2 | Implemented, not yet tested |
 
-The extension does not install Sixel, change PowerShell execution policy, or modify Pi/pi-imgcat.
+Tested host: **Pi 1.7.0**. Windows converter checks used **Sixel 0.7.1**. Other Pi versions and terminal configurations are not qualified.
 
-## Temporary interactive test
-
-Start a **separate Windows Terminal tab**, then run from this project:
+If Sixel is not installed, install it yourself from PowerShell:
 
 ```powershell
+Install-Module Sixel -Scope CurrentUser
+```
+
+The extension does not install software, change PowerShell execution policy, or modify Pi itself.
+
+## Install
+
+Install from GitHub using Pi's package manager:
+
+```sh
+pi install git:github.com/dei03236/pi-inline-images
+```
+
+Then start a fresh Pi session in regular mode:
+
+```sh
+pi --tui-mode regular
+```
+
+**Using pi-imgcat?** Disable or remove it first: both extensions register `show_image` and must not be loaded together. Keep the PowerShell Sixel module installed—it is still required on Windows.
+
+### Try a local checkout without installing
+
+From this repository:
+
+```powershell
+# Windows
 pi --no-extensions -e .\index.ts --tui-mode regular
 ```
 
-This loads the local extension for that process and disables automatic loading of other extensions, avoiding a competing image tool. It does not uninstall or change their configuration. It is not complete isolation: your normal settings, model configuration and other resources may still apply.
-
-Ask Pi:
-
-> Use show_image to display the local file C:/path/to/a/test-picture.png with caption "Inline image test".
-
-Replace the path with an existing non-sensitive still PNG or JPEG. The local tool does not send image bytes as tool-result content. The surrounding Pi conversation may still make model requests, and paths/captions may remain in history. JPEG EXIF metadata is accepted; rotation and mirroring are not managed by this extension.
-
-Check the following:
-
-1. One image appears next to its caption, without a duplicate or an external viewer.
-2. Scroll away and back: image placement remains aligned with surrounding text.
-3. Narrow and widen the terminal: the preview remains bounded and does not overwrite text.
-4. Toggle Pi's image visibility: pixels hide and return without stale callbacks or repeated work.
-5. Exit Pi, then reopen the same saved conversation:
-   ```powershell
-   pi --no-extensions -e .\index.ts --tui-mode regular --continue
-   ```
-   Confirm restoration without asking the model to regenerate or show the image again.
-6. In a separate disposable conversation, remove its saved test copy and reopen it: expect an unavailable placeholder, not a crash or regeneration.
-
-Use regular mode first. Fullscreen is experimental. Do not treat successful conversion tests as proof of terminal rendering or macOS support.
-
-For macOS, the equivalent temporary load command is:
-
 ```sh
+# macOS / iTerm2 (untested)
 pi --no-extensions -e ./index.ts --tui-mode regular
 ```
 
-Use iTerm2. This command is a test procedure, not a claim that macOS has passed.
+`--no-extensions` disables automatic extension loading for that process; `-e` explicitly loads this one. This avoids image-tool conflicts without changing your installed extension configuration. The verified interactive Windows tests used this local-checkout method.
+
+## Usage
+
+Ask Pi to display an existing file:
+
+> Show `C:/Users/me/Pictures/chart.png` inline with the caption "Quarterly results".
+
+Or ask explicitly:
+
+> Use `show_image` to display `./screenshots/result.jpg`.
+
+The tool accepts:
+
+| Argument | Required | Description |
+| --- | --- | --- |
+| `source` | Yes | Local image path. Relative paths resolve from the tool call's working directory. |
+| `caption` | No | Optional caption, up to 2,000 characters. |
+
+Paths containing spaces are supported. URLs and data URIs are not.
+
+### Reopen a conversation
+
+Start Pi from the same project folder and continue the saved conversation:
+
+```sh
+pi --tui-mode regular --continue
+```
+
+Ensure this extension is loaded. If you are using the temporary `-e` method, include those flags again. Saved images restore from their recorded references; no new `show_image` request should be necessary.
 
 ## Storage and privacy
 
-- Only local files are supported; no URL or data-URI downloads.
-- Still PNG/JPEG only, at most 20 MiB and 25 megapixels. APNG is rejected. JPEG EXIF metadata is not interpreted; orientation is not guaranteed.
-- The first saved image creates `__images__` beneath the conversation's original starting folder. Original source bytes are retained unchanged; source files are never intentionally deleted.
-- Saved references use generated filenames. Replay uses the original folder, not the current working directory. There is no relocation, folder registry or identity marker; replacing a folder at the same path cannot be detected.
-- Missing, invalid or unsafe references show placeholders. Untrusted edited sessions require trust review; containment checks are not a security sandbox.
-- Git ignore handling is best-effort. If automatic handling fails, add `/__images__/` to that starting folder's `.gitignore` manually. Already-tracked images remain tracked. An ignored directory is not confidential storage.
-- Save failures may permit process-local display only. Such images cannot be restored after shutdown and can become unavailable after eviction.
-- Image metadata contains no encoded image bytes. Outgoing context sanitization removes this extension's namespace from matching tool results, but is not a universal confidentiality boundary for all hooks/transports.
+Images belong to the conversation's **original starting folder**, not whichever directory happens to be current later:
+
+```text
+my-project/
+├── __images__/
+│   └── <generated-id>.png
+└── .gitignore
+```
+
+- The saved copy retains the original image bytes. The preview may be resized.
+- The conversation stores a reference and image metadata, **not encoded image bytes**.
+- `show_image` returns text-only tool content; displaying or restoring an image does not itself attach its bytes to model input.
+- Paths and captions may remain in history. Normal Pi/model interactions still apply, and metadata sanitization is not a universal confidentiality guarantee.
+- In Git projects, the extension attempts to add `/__images__/` to the starting folder's `.gitignore`. If that cannot be done safely, it warns instead. Already-tracked images remain tracked.
+- An ignored directory is **not confidential storage**.
+
+Keep `__images__/` if you want restoration to work. Missing images or unavailable folders produce placeholders; the extension does not regenerate them or search other locations. Moving or renaming the project is not supported automatically. Replacing a folder at the same path cannot be detected.
+
+If saving fails, process-local display may still be possible, but that fallback cannot survive a restart and may be evicted to stay within memory limits.
+
+## Limits and known gaps
+
+- Still **PNG and JPEG** only; APNG, GIF, WebP and BMP are unsupported.
+- Maximum input: **20 MiB** and **25 megapixels**.
+- Previews fit within **60 columns × 40 rows**, subject to terminal width.
+- Processing is sequential, with a bounded queue and a **15-second deadline per decode/conversion stage**. Slow PowerShell startup can consume part of that deadline.
+- Retained preview and live-fallback data share a **32 MiB budget**; active processing uses additional memory.
+- EXIF metadata is accepted. The extension adds no rotation or mirroring logic and makes no orientation guarantee.
+- Pi may hide its **Show images** setting in Windows Terminal. **Block images** controls model-bound images, not these local previews; it is not a display toggle.
+- macOS, fullscreen and extended resource/cleanup behavior remain unverified. This is not a security sandbox for untrusted images or edited session files.
+
+For detailed test evidence and qualification limits, see the [verification notes](https://github.com/dei03236/pi-inline-images/blob/master/docs/verification.md).
 
 ## Development
 
-```powershell
+Development tooling consists of TypeScript, Vitest and Node.js type definitions. It is not required by users installing the extension through Pi.
+
+```sh
+npm install --legacy-peer-deps --ignore-scripts --no-audit --no-fund
 npm run typecheck
 npm test
 ```
 
-On Windows, the test suite includes a real PowerShell/Sixel conversion test requiring the module above. That test is skipped on other operating systems; a skip is not a platform pass. Synthetic subprocess tests cover output bounds, timeout and cancellation separately.
+Tests use synthetic images and temporary directories. On Windows, the suite includes a real PowerShell/Sixel conversion test requiring the installed module. The bundled-host loading test runs when `PI_MANAGED_INSTALL_ROOT` is available. Platform-dependent skips are not platform passes. Tests do not require model requests or provider credentials.
 
-Licensed under the [MIT License](LICENSE). Upstream Sixel attributions and MIT notices are preserved in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+## License and credits
+
+[MIT](LICENSE), copyright © 2026 tklu.
+
+The Windows Sixel framing follows helpers from [pi-imgcat](https://github.com/GelArria/pi-imgcat), adapted there from [pi-image-tools](https://github.com/MasuRii/pi-image-tools). Both projects' MIT notices are preserved in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
