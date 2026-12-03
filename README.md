@@ -38,7 +38,13 @@ The extension does not install software, change PowerShell execution policy, or 
 
 ## Install
 
-Install from GitHub using Pi's package manager:
+Install from npm using Pi's package manager:
+
+```sh
+pi install npm:@tklu/pi-inline-images
+```
+
+Alternatively, install directly from GitHub:
 
 ```sh
 pi install git:github.com/dei03236/pi-inline-images

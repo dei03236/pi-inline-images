@@ -1,7 +1,6 @@
 {
-  "name": "pi-inline-images",
+  "name": "@tklu/pi-inline-images",
   "version": "0.4.0",
-  "private": true,
   "license": "MIT",
   "type": "module",
   "files": [
@@ -9,7 +8,8 @@
     "src/",
     "README.md",
     "LICENSE",
-    "THIRD_PARTY_NOTICES.md"
+    "THIRD_PARTY_NOTICES.md",
+    "CHANGELOG.md"
   ],
   "pi": {
     "extensions": [
@@ -18,7 +18,8 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "prepublishOnly": "npm run typecheck && npm test"
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": ">=1.7.0",
@@ -29,5 +30,25 @@
     "@types/node": "^24.0.0",
     "typescript": "^5.9.0",
     "vitest": "^3.2.0"
+  },
+  "description": "Display local PNG and JPEG images inline in Pi conversations with project-local copies for replay.",
+  "keywords": [
+    "pi-package",
+    "pi-extension",
+    "images",
+    "terminal",
+    "sixel"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dei03236/pi-inline-images.git"
+  },
+  "homepage": "https://github.com/dei03236/pi-inline-images#readme",
+  "bugs": {
+    "url": "https://github.com/dei03236/pi-inline-images/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   }
 }
