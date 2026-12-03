@@ -151,3 +151,59 @@ Cancellation occurred at nested-worker online, not at a verified point during de
 These are narrow Windows runtime passes, not cross-platform release qualification or permission to implement. Still untested: real mid-decode cancellation, fallback-path cleanup, corrupt/header-limit/APNG/EXIF behavior, repeated memory accounting, full converter bounds and descendant reaping, complete Sixel validation, macOS, extension lifecycle integration and actual terminal behavior.
 
 Next design decisions remain subject to author approval: exact versioned metadata and worker protocols; root identity acceptance; queue capacity/admission and deterministic cache accounting; orientation policy; numerical stdout/stderr limits and deadline-versus-cleanup semantics; race-safe publication/ignore updates; development commands and write allowlist. Worker packaging must not assume a bare import works merely because Pi's extension host resolves it. No arbitrary values or new architecture were selected by these probes.
+
+### Bare-package worker import re-probe — 2026-12-03
+
+User-authorized temporary probes on Windows, Node v24.16.0, installed Pi 1.7.0. No dependencies or installed files changed; probe files were removed. Both attempts reproduced the outcomes below.
+
+| Import context | Result |
+| --- | --- |
+| Project ESM file worker, bare dynamic import | ERR_MODULE_NOT_FOUND |
+| Project eval worker, bare dynamic import | ERR_MODULE_NOT_FOUND |
+| Eval worker created with cwd at the installed Pi release root | Success; resizeImage exported as a function |
+| Project ESM file worker, cwd changed to the installed release root | ERR_MODULE_NOT_FOUND |
+
+The distinction is module resolution location, not a general inability to import packages from workers. Changing cwd does not relocate imports in a file-based ESM worker. These probes used standalone Node, not the actual Pi extension loader; they establish neither loader inheritance nor macOS behavior. The attempted extra URL control did not run: createRequire(...).resolve of the Pi package failed with ERR_PACKAGE_PATH_NOT_EXPORTED because its root is not exported for CommonJS resolution. A future resolver must respect ESM exports rather than assume require.resolve works. No new architecture was selected.
+
+### Real Pi extension-loader probe — 2026-12-03
+
+A temporary extension was explicitly loaded by the installed Pi 1.7.0 CLI in RPC mode with an isolated temporary agent directory, no session persistence and discovery disabled for other extensions, skills and prompt templates. No prompt or model request was sent. The extension's factory ran a project-local ESM worker; both runs gave the same import results:
+
+- Static host import of resizeImage: function.
+- import.meta.resolve('@earendil-works/pi-coding-agent') in the loaded extension: resolved to the installed release's public dist/index.js file URL.
+- Bare package import in the worker: ERR_MODULE_NOT_FOUND.
+- Import of the host-resolved URL in the same worker: success, resizeImage is a function.
+
+This establishes host-side ESM resolution followed by an explicit worker import on this Windows installation, without hard-coding the resolved path into production code. It does not qualify macOS, other installation layouts or actual image processing. Pi redirects extension console output to stderr in RPC mode: the first harness waited for stdout and timed out despite completed probe output on stderr; the repeated harness captured stderr and exited promptly. Child processes, temporary extensions/workers and temporary agent directories were removed. No installed files or dependencies changed.
+
+### Windows converter implementation check — 2026-12-03
+
+The user subsequently authorized implementation. The extension entry point and initial cache/renderer now exist, including a Windows converter with bounded stdout/stderr, cancellation and a 15-second stage deadline. Automated checks currently pass 27 tests plus TypeScript. These tests include synthetic subprocess closure on timeout, cancellation and output overflow; they do not prove descendant reaping or terminal rendering.
+
+A real converter smoke test using an embedded synthetic 1×1 PNG failed with `Image converter timed out.` No image escape output was emitted. The Windows converter is therefore not qualified; investigate the invocation/module behavior before claiming a usable Windows preview. The real-loader entry smoke test predates the Sixel integration. macOS and terminal scrolling/resizing/replay remain untested.
+
+### Converter regression follow-up — 2026-12-03
+
+Diagnosis found that the earlier embedded 1×1 PNG has a corrupt IDAT CRC; the real Sixel module explicitly rejected it. Generated 4×4 BMP and PNG files converted successfully in a diagnostic process. PowerShell startup varied from about 4.5 to 11 seconds, so the initial deadline expiry is not conclusively attributed; the corrupt fixture and startup delay are separate observations.
+
+After author approval, added tests/helpers/png.ts to generate a valid RGBA PNG with zlib-compressed scanlines and calculated chunk CRCs, plus tests/sixel.integration.test.ts exercising the actual production converter and validator. The Windows integration test passed twice without changing the 15-second production deadline; the measured repeat conversion took 564 ms. All 28 tests in seven files, TypeScript checking and diff checks passed. No terminal escapes were displayed. The integration test requires the installed Sixel module on Windows and is explicitly skipped elsewhere; it does not install dependencies or qualify terminal display, macOS, child descendants, cold-start timing or scroll/resize/replay behavior.
+
+### Loaded-extension save/prepare/restore smoke check — 2026-12-03
+
+A temporary wrapper loaded the actual extension with Pi 1.7.0 in an isolated RPC child and registered a temporary slash command. The command directly invoked the registered tool's execute/render handlers with a real command context and a synthetic valid 4×4 PNG in a temporary working folder. No model request was sent. This tests the real loader and production handlers, not model-issued tool dispatch, provider transport or real TUI layout.
+
+Observed: saved-state metadata; one complete saved image equal to the generated fixture; no Base64 fixture in metadata; live rendering produced a Sixel frame; after invoking this extension's shutdown/start handlers to clear cache/fallback state, a JSON-round-tripped result also produced a Sixel frame from the saved file. Both render results had two lines including the caption. Raster output was captured in memory, never emitted to the terminal. The test did not reconstruct a persisted Pi session through its session manager; that remains separate from JSON-result restoration. Temporary probe files, child process and working/configuration folders were removed.
+
+### Bundled-launcher correction and regression — 2026-12-03
+
+The user reported that the documented interactive command failed to load. Reproduction established that earlier probes used dist/cli.js, whereas the installed package's bin entry and pi launcher select dist/bundle/cli.js. Consequently, earlier references to the real CLI/loader above qualify only the unbundled entry; they did not establish user-launcher compatibility.
+
+The bundled CLI does not support the previous import.meta.resolve lookup in this extension. A probe through the actual pi-launcher.js verified that host-loader dynamic imports resolve the SDK, TUI and TypeBox aliases; SDK getPackageDir() locates the installed package, and its manifest's public ESM entry imports successfully in a worker. The extension now uses those host aliases and derives the worker URL from that manifest rather than a hard-coded installation path. No installed Pi files or production dependencies changed.
+
+Added tests/extension.test.ts: when PI_MANAGED_INSTALL_ROOT is available, it resolves the CLI through the installed manifest, loads the actual index.ts with isolated configuration and checks an RPC state response without a model prompt. This regression passed with the bundled entry. It is explicitly skipped without the managed-install environment and does not qualify macOS or interactive display. Also corrected the prepared-cache allocation to 16 MiB alongside the existing 16 MiB live-fallback allocation, keeping the combined retained budget within 32 MiB.
+
+### User-verified Windows terminal test — 2026-12-03
+
+After removing the blanket EXIF JPEG rejection, the user reported that the original JPEG displayed, scrolled with the text, and was restored after quitting and restarting Pi. This is user-reported interactive evidence, not an independently observed automated test. The supplied test procedure used the bundled Pi launcher with this extension explicitly loaded in regular mode. Exact terminal version and the restarted command were not independently captured. Do not retain the earlier blanket claim that genuine restart restoration is untested for this Windows case. Resize, visibility toggling, fullscreen, other images/terminal versions and macOS remain unverified. The image itself was not opened or copied by the assistant for this verification update.
+
+The user additionally confirmed that narrowing and widening the terminal worked well. This qualifies interactive resizing for the tested Windows case. Visibility toggling was not tested: /settings exposed Auto-resize images and Block images, but not Show images. Source inspection confirms Show images is conditional on Pi's native image-capability detection; Block images controls sending images to model providers, not our preview display. Do not treat either option as the missing display toggle. Fullscreen, macOS and other terminal versions remain unverified.

@@ -18,7 +18,7 @@ A simple display-only Pi extension shows model-supplied images at the current co
 - Parent source inspection found a `show_image` tool, native Pi image rendering for iTerm2, and a custom Sixel component for Windows. These are reuse candidates, not verified scroll/resize/restoration guarantees.
 - This clarification was added after the persistence review; reviewers have not assessed the installed `pi-imgcat` source as a reuse candidate.
 
-This is an updated brainstorm, not implementation approval or a verified architecture. Historical findings remain in `brainstorm_review.md`; full newly delivered reports, reviewer statuses and finding-to-section traceability are in [brainstorm_review_persistence.md](brainstorm_review_persistence.md).
+This is an updated brainstorm, not implementation approval or a verified architecture. See the [current design](docs/designs/pi-inline-images.md) and [verification evidence](docs/verification.md) for subsequent decisions and investigation results.
 
 ## Analysis
 
