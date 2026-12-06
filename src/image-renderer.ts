@@ -1,5 +1,9 @@
 import type { ImageRecord } from "./image-contract.js";
 import type { PreparedImage } from "./image-processing.js";
+// Windows retains its separate Sixel path; native previews follow Pi's detection.
+export function supportsPreview(platform:string,protocol:unknown):boolean {
+ return platform==="win32"||protocol==="kitty"||protocol==="iterm2";
+}
 export interface Component { render(width:number):readonly string[]; invalidate():void }
 export type CachedPreview = { image:PreparedImage; component:Component; cost:number };
 export class PreviewCache {

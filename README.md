@@ -4,7 +4,7 @@
 
 A small [Pi](https://pi.dev) extension that displays PNG and JPEG files inline, saves a copy in the conversation's project folder, and restores the preview from the saved reference. No separate image viewer required.
 
-> **Experimental · Windows-tested.** Display, scrolling, terminal resizing and restoration after restarting Pi have been verified by the author in Windows Terminal. macOS/iTerm2 is implemented but untested. Use Pi's **regular terminal mode**; fullscreen remains unverified.
+> **Tested on Windows Terminal and Kitty on MacOS.**
 
 ## What it does
 
@@ -24,11 +24,12 @@ This extension **displays images; it does not generate them**. An image-generati
 | Platform | Requirements | Status |
 | --- | --- | --- |
 | Windows | Windows Terminal, Windows PowerShell, and the PowerShell **Sixel** module | Core workflow verified |
-| macOS | iTerm2 | Implemented, not yet tested |
+| macOS | Kitty, using Pi's native Kitty graphics support | Core workflow manually verified |
+| Linux | Kitty, using Pi's native Kitty graphics support | Implemented, not yet tested |
 
-Tested host: **Pi 1.7.0**. Windows converter checks used **Sixel 0.7.1**. Other Pi versions and terminal configurations are not qualified.
+Kitty requires no Sixel module or extra image converter. Native previews follow Pi's detected image capabilities, rather than a terminal-name allowlist. Run directly in Kitty for initial testing: Pi disables native image support under tmux/screen, where previews fall back to text.
 
-If Sixel is not installed, install it yourself from PowerShell:
+On Windows, if Sixel is not installed, install it yourself from PowerShell:
 
 ```powershell
 Install-Module Sixel -Scope CurrentUser
@@ -68,7 +69,7 @@ pi --no-extensions -e .\index.ts --tui-mode regular
 ```
 
 ```sh
-# macOS / iTerm2 (untested)
+# macOS / Linux (Kitty)
 pi --no-extensions -e ./index.ts --tui-mode regular
 ```
 

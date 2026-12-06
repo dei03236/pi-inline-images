@@ -6,7 +6,7 @@ import { readImage,saveImage,restoreImage } from "./src/image-store.js";
 import { parseRecord,type ImageRecord } from "./src/image-contract.js";
 import { ensureImageIgnore } from "./src/git-ignore.js";
 import { ImageQueue,prepareImage,type PreparedImage } from "./src/image-processing.js";
-import { PreviewCache,previewKey,sanitizeMessages,safeLabel,type Component } from "./src/image-renderer.js";
+import { supportsPreview,PreviewCache,previewKey,sanitizeMessages,safeLabel,type Component } from "./src/image-renderer.js";
 import { convertToSixel,sixelComponent } from "./src/sixel.js";
 
 // Deliberately small structural adapter. Real-loader smoke probes qualify host
@@ -78,7 +78,7 @@ export default async function inlineImages(pi:Host) {
      if(owner!==generation)return text("[image unavailable after session change]");
      if(!record)return text(result.content.map(x=>safeLabel(x.text)).join(" ")||"[image unavailable]");
      if(!context.showImages){attempted="";return text("[image hidden]");}
-     if(process.platform!=="win32"&&process.env.TERM_PROGRAM!=="iTerm.app")return text("[this preview requires Windows Terminal or iTerm2]");
+     if(!supportsPreview(process.platform,tui.getCapabilities().images))return text("[this preview requires Windows Terminal or a terminal with Kitty/iTerm2 image support]");
      key=previewKey(record,columns);
      const cached=cache.get(key);
      const caption=record.caption?text(safeLabel(record.caption)):[];
