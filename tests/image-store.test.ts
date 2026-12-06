@@ -1,10 +1,10 @@
 import { it,expect,afterEach } from "vitest";
-import { mkdtemp,rm,readdir,readFile,writeFile,mkdir,symlink } from "node:fs/promises";
+import { realpath,mkdtemp,rm,readdir,readFile,writeFile,mkdir,symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { saveImage,restoreImage } from "../src/image-store.js";
 const roots: string[] = [];
-async function root() { const p = await mkdtemp(join(tmpdir(),"inline-images-test-")); roots.push(p); return p; }
+async function root() { const p = await realpath(await mkdtemp(join(tmpdir(),"inline-images-test-"))); roots.push(p); return p; }
 afterEach(async()=>{ await Promise.all(roots.splice(0).map(p=>rm(p,{recursive:true,force:true}))); });
 function png() {
  const b = Buffer.alloc(45); Buffer.from([137,80,78,71,13,10,26,10]).copy(b);
@@ -44,6 +44,16 @@ it("rejects linked image directories without writing outside the root",async(ctx
  catch(e){if(["EPERM","EACCES","ENOTSUP"].includes((e as NodeJS.ErrnoException).code??"")){ctx.skip();return;}throw e;}
  await expect(saveImage(p,png())).rejects.toThrow("Linked image directory");
  expect(await readdir(outside)).toEqual([]);
+});
+it("rejects symlinked saved image files",async(ctx)=>{
+ const p=await root(),outside=await root(),record=await saveImage(p,png());
+ if(record.state!=="saved")throw Error();
+ const target=join(p,record.path),external=join(outside,"image.png");
+ await writeFile(external,png());await rm(target);
+ try{await symlink(external,target,"file");}
+ catch(e){if(["EPERM","EACCES","ENOTSUP"].includes((e as NodeJS.ErrnoException).code??"")){ctx.skip();return;}throw e;}
+ await expect(restoreImage(record)).rejects.toThrow("Unsafe saved image reference");
+ expect(await readFile(external)).toEqual(png());
 });
 it("restoration of a missing originating folder does not recreate it",async()=>{
  const p=await root(),record=await saveImage(p,png());
